@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bioscience-5 Environmental Monitoring</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #ffffff;
+    --bg2:       #f5f5f3;
+    --bg3:       #eeede8;
+    --text:      #1a1a18;
+    --text2:     #5f5e5a;
+    --text3:     #888780;
+    --border:    rgba(0,0,0,0.12);
+    --border2:   rgba(0,0,0,0.22);
+    --blue:      #185FA5;
+    --orange:    #D85A30;
+    --teal:      #0F6E56;
+    --brick:     #7a2e10;
+    --amber:     #BA7517;
+    --amberFill: rgba(186,117,23,0.14);
+    --amberStr:  rgba(186,117,23,0.52);
+    --radius:    10px;
+    --shadow:    0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #1c1c1a;
+      --bg2:       #262624;
+      --bg3:       #2e2e2b;
+      --text:      #e8e6df;
+      --text2:     #a8a6a0;
+      --text3:     #6e6d69;
+      --border:    rgba(255,255,255,0.10);
+      --border2:   rgba(255,255,255,0.20);
+      --blue:      #5b9dd9;
+      --orange:    #e8845a;
+      --teal:      #3db896;
+      --brick:     #d4826a;
+      --amber:     #e8a03a;
+      --amberFill: rgba(232,160,58,0.14);
+      --amberStr:  rgba(232,160,58,0.45);
+      --shadow:    0 2px 16px rgba(0,0,0,0.35);
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  header .subtitle {
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  .badge {
+    margin-left: auto;
+    font-size: 11px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 1.25rem 1.5rem;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 1rem;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-line {
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    background: transparent;
+    flex-shrink: 0;
+  }
+
+  .legend-band {
+    width: 18px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--amberFill);
+    border: 1px solid var(--amberStr);
+    flex-shrink: 0;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat {
+    background: var(--bg2);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .note {
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.6;
+    padding: 0.75rem 1rem;
+    background: var(--bg2);
+    border-radius: 6px;
+    border-left: 3px solid var(--border2);
+    margin-top: 0.75rem;
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead tr {
+    border-bottom: 1.5px solid var(--border2);
+  }
+
+  th {
+    text-align: center;
+    padding: 7px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  th:first-child { text-align: left; }
+  th:last-child  { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover { background: var(--bg2); }
+  tbody tr:nth-child(even) { background: var(--bg2); }
+  tbody tr:nth-child(even):hover { background: var(--bg3); }
+
+  td {
+    text-align: center;
+    padding: 7px 8px;
+    white-space: nowrap;
+  }
+
+  td:first-child { text-align: left; font-weight: 600; color: var(--text); }
+  td:last-child  { text-align: left; color: var(--text3); font-size: 11px; }
+
+  .col-group-header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .col-group-header th {
+    text-align: center;
+    font-size: 10px;
+    padding: 4px 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .est { color: var(--amber); }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 1rem; }
+    main { padding: 1rem 0.75rem 2rem; }
+    .card { padding: 1rem; }
+    .badge { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Bioscience-5 Environmental Monitoring</h1>
+    <div class="subtitle">Aurora, Colorado — Interior vs. Exterior Conditions</div>
+  </div>
+  <div class="badge">Dec 2025 – Apr 2026</div>
+</header>
+
+<main>
+
+  <!-- Summary stats -->
+  <div class="card">
+    <div class="card-title">Summary — Interior Conditions</div>
+    <div class="stats-grid" id="statsGrid"></div>
+  </div>
+
+  <!-- Temperature + dew point chart -->
+  <div class="card">
+    <div class="card-title">Temperature &amp; Dew Point (°F)</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-line" style="background:var(--blue);"></div>Interior temp</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--orange);border-top:2px dashed var(--orange);height:0;"></div>Exterior temp</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--teal);border-top:2px dashed var(--teal);height:0;"></div>Interior dew point</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--brick);border-top:2px dashed var(--brick);height:0;"></div>Exterior dew point</div>
+      <div class="legend-item"><div class="legend-band"></div>Ext daily hi/lo range</div>
+    </div>
+    <div class="chart-wrap" style="height:380px;">
+      <canvas id="tempChart" role="img" aria-label="Line chart of interior and exterior temperature and dew points at Bioscience-5, December 2025 through April 2026. Interior temps stable 50–61°F; exterior varies 29–66°F."></canvas>
+    </div>
+  </div>
+
+  <!-- Humidity chart -->
+  <div class="card">
+    <div class="card-title">Relative Humidity (%)</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="color:var(--blue);"></div>Interior RH%</div>
+      <div class="legend-item"><div class="legend-dot" style="color:var(--orange);border-style:dashed;"></div>Exterior RH%</div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="humChart" role="img" aria-label="Line chart of interior and exterior relative humidity. Interior stays 27–38%; exterior varies 11–61%."></canvas>
+    </div>
+  </div>
+
+  <!-- Data table -->
+  <div class="card">
+    <div class="card-title">Full Data Log</div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr class="col-group-header">
+            <th rowspan="2" style="text-align:left;">Date</th>
+            <th colspan="2">Ext daily (KDEN)</th>
+            <th colspan="2" style="color:var(--blue);">Interior</th>
+            <th colspan="2" style="color:var(--orange);">Exterior</th>
+            <th colspan="2" style="color:var(--teal);">Dew points</th>
+            <th rowspan="2" style="text-align:left;">Source</th>
+          </tr>
+          <tr>
+            <th>Hi °F</th>
+            <th>Lo °F</th>
+            <th style="color:var(--blue);">Temp °F</th>
+            <th style="color:var(--blue);">RH%</th>
+            <th style="color:var(--orange);">Temp °F</th>
+            <th style="color:var(--orange);">RH%</th>
+            <th style="color:var(--teal);">Int °F</th>
+            <th style="color:var(--brick);">Ext °F</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      † Exterior daily hi/lo values marked in amber are estimated from official NWS sources (monthly summaries, AccuWeather historical, WUnderground forecast) where the NWS CF6 daily archive did not extend far enough back. All other exterior hi/lo values are from NWS preliminary local climatological data (CF6) for KDEN — Denver International Airport. Dew points are calculated via the Magnus formula from recorded temperature and relative humidity.
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Data sources: NWS Boulder/Denver CF6 climatological records · weatherandclimate.info (KDEN) · AccuWeather historical · Weather Underground<br>
+  Interior readings: Bioscience-5 on-site checks · Exterior dew points computed via Magnus formula
+</footer>
+
+<script>
+function dewPointF(tempF, rh) {
+  const t = (tempF - 32) * 5 / 9;
+  const a = 17.625, b = 243.04;
+  const alpha = Math.log(rh / 100) + (a * t) / (b + t);
+  return Math.round(((b * alpha) / (a - alpha)) * 9 / 5 + 32);
+}
+
+const raw = [
+  { date:'12/10/25†', extHi:62, extLo:26, intTemp:55, extTemp:49, intRH:34, extRH:44, est:true,  source:'AccuWeather hist.' },
+  { date:'12/30/25†', extHi:55, extLo:11, intTemp:52, extTemp:52, intRH:29, extRH:28, est:true,  source:'NWS est.' },
+  { date:'1/22/26†',  extHi:35, extLo:15, intTemp:50, extTemp:29, intRH:29, extRH:49, est:true,  source:'NWS est.' },
+  { date:'2/3/26',    extHi:51, extLo:24, intTemp:51, extTemp:42, intRH:30, extRH:31, est:false, source:'NWS CF6' },
+  { date:'2/11/26',   extHi:65, extLo:36, intTemp:55, extTemp:48, intRH:31, extRH:30, est:false, source:'NWS CF6' },
+  { date:'2/18/26',   extHi:65, extLo:36, intTemp:52, extTemp:44, intRH:32, extRH:34, est:false, source:'NWS CF6' },
+  { date:'3/4/26',    extHi:62, extLo:29, intTemp:55, extTemp:60, intRH:38, extRH:20, est:false, source:'NWS CF6' },
+  { date:'3/11/26',   extHi:47, extLo:23, intTemp:54, extTemp:30, intRH:38, extRH:61, est:false, source:'NWS CF6' },
+  { date:'3/18/26',   extHi:81, extLo:46, intTemp:57, extTemp:61, intRH:32, extRH:19, est:false, source:'NWS CF6' },
+  { date:'3/31/26†',  extHi:71, extLo:40, intTemp:58, extTemp:44, intRH:37, extRH:48, est:true,  source:'NWS CF6 est.' },
+  { date:'4/8/26',    extHi:68, extLo:42, intTemp:59, extTemp:65, intRH:31, extRH:19, est:false, source:'KDEN/weatherandclimate' },
+  { date:'4/15/26',   extHi:67, extLo:37, intTemp:61, extTemp:66, intRH:30, extRH:12, est:false, source:'KDEN/weatherandclimate' },
+  { date:'4/23/26†',  extHi:66, extLo:39, intTemp:61, extTemp:60, intRH:27, extRH:11, est:true,  source:'WUnderground fcst.' },
+];
+
+const data = raw.map(d => ({
+  ...d,
+  intDP: dewPointF(d.intTemp, d.intRH),
+  extDP: dewPointF(d.extTemp, d.extRH),
+}));
+
+const labels = data.map(d => d.date);
+
+/* ── CSS variable helpers (read at runtime so dark mode works) ── */
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/* ── Summary stats ── */
+const intTemps = data.map(d => d.intTemp);
+const intRHs   = data.map(d => d.intRH);
+const intDPs   = data.map(d => d.intDP);
+const stats = [
+  { label:'Int temp range', value:`${Math.min(...intTemps)}–${Math.max(...intTemps)}°F`, sub:'all check dates' },
+  { label:'Int RH range',   value:`${Math.min(...intRHs)}–${Math.max(...intRHs)}%`,     sub:'all check dates' },
+  { label:'Int dew pt range',value:`${Math.min(...intDPs)}–${Math.max(...intDPs)}°F`,   sub:'computed Magnus' },
+  { label:'Total checks',   value:data.length,                                           sub:'Dec 2025 – Apr 2026' },
+];
+const grid = document.getElementById('statsGrid');
+stats.forEach(s => {
+  grid.innerHTML += `<div class="stat"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div></div>`;
+});
+
+/* ── Band plugin ── */
+const bandPlugin = {
+  id: 'band',
+  beforeDatasetsDraw(chart) {
+    const { ctx, scales: { x, y } } = chart;
+    const amberFill = cssVar('--amberFill') || 'rgba(186,117,23,0.14)';
+    const amberStr  = cssVar('--amberStr')  || 'rgba(186,117,23,0.52)';
+    data.forEach((d, i) => {
+      const xPos = x.getPixelForValue(i);
+      const yHi  = y.getPixelForValue(d.extHi);
+      const yLo  = y.getPixelForValue(d.extLo);
+      const w    = Math.max(10, (x.width / data.length) * 0.35);
+      ctx.save();
+      ctx.fillStyle   = amberFill;
+      ctx.strokeStyle = amberStr;
+      ctx.lineWidth   = 0.75;
+      ctx.fillRect(xPos - w/2, yHi, w, yLo - yHi);
+      ctx.strokeRect(xPos - w/2, yHi, w, yLo - yHi);
+      ctx.restore();
+    });
+  }
+};
+
+const gridColor  = 'rgba(136,135,128,0.12)';
+const tickColor  = '#888780';
+const tickFont   = { size: 11 };
+const xTickOpts  = { font: { size: 10 }, maxRotation: 45, autoSkip: false, color: tickColor };
+
+/* ── Temperature chart ── */
+const blue   = cssVar('--blue')   || '#185FA5';
+const orange = cssVar('--orange') || '#D85A30';
+const teal   = cssVar('--teal')   || '#0F6E56';
+const brick  = cssVar('--brick')  || '#7a2e10';
+
+new Chart(document.getElementById('tempChart'), {
+  type: 'line',
+  plugins: [bandPlugin],
+  data: {
+    labels,
+    datasets: [
+      { label:'Interior temp °F',   data:data.map(d=>d.intTemp), borderColor:blue,   backgroundColor:'transparent', pointBackgroundColor:blue,   pointRadius:5, pointHoverRadius:7, borderWidth:2,   tension:0.3 },
+      { label:'Exterior temp °F',   data:data.map(d=>d.extTemp), borderColor:orange, backgroundColor:'transparent', pointBackgroundColor:orange, pointRadius:5, pointHoverRadius:7, borderWidth:2,   borderDash:[5,3], tension:0.3 },
+      { label:'Interior dew point', data:data.map(d=>d.intDP),   borderColor:teal,   backgroundColor:'transparent', pointBackgroundColor:teal,   pointStyle:'triangle', pointRadius:4, pointHoverRadius:6, borderWidth:1.5, borderDash:[4,3], tension:0.3 },
+      { label:'Exterior dew point', data:data.map(d=>d.extDP),   borderColor:brick,  backgroundColor:'transparent', pointBackgroundColor:brick,  pointStyle:'triangle', pointRadius:4, pointHoverRadius:6, borderWidth:1.5, borderDash:[4,3], tension:0.3 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode:'index', intersect:false },
+    plugins: {
+      legend: { display:false },
+      tooltip: {
+        callbacks: {
+          afterBody: items => {
+            const i = items[0].dataIndex;
+            return [`Ext daily hi: ${data[i].extHi}°F  |  lo: ${data[i].extLo}°F`];
+          }
+        }
+      }
+    },
+    scales: {
+      x: { ticks:xTickOpts, grid:{color:gridColor} },
+      y: { min:0, max:90, title:{display:true, text:'Temperature / Dew Point (°F)', font:{size:11}, color:tickColor}, ticks:{...tickFont, color:tickColor}, grid:{color:gridColor} }
+    }
+  }
+});
+
+/* ── Humidity chart ── */
+new Chart(document.getElementById('humChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label:'Interior RH%', data:data.map(d=>d.intRH), borderColor:blue,   backgroundColor:'transparent', pointBackgroundColor:'transparent', pointBorderColor:blue,   pointRadius:5, pointHoverRadius:7, borderWidth:2,         tension:0.3 },
+      { label:'Exterior RH%', data:data.map(d=>d.extRH), borderColor:orange, backgroundColor:'transparent', pointBackgroundColor:'transparent', pointBorderColor:orange, pointRadius:5, pointHoverRadius:7, borderWidth:2, borderDash:[5,3], tension:0.3 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{display:false} },
+    scales: {
+      x: { ticks:xTickOpts, grid:{color:gridColor} },
+      y: { min:0, max:75, title:{display:true, text:'Relative Humidity (%)', font:{size:11}, color:tickColor}, ticks:{...tickFont, color:tickColor}, grid:{color:gridColor} }
+    }
+  }
+});
+
+/* ── Data table ── */
+const tbody = document.getElementById('tableBody');
+data.forEach(row => {
+  const tr = document.createElement('tr');
+  const est = row.est;
+  const estStyle = est ? ' class="est"' : '';
+
+  tr.innerHTML = `
+    <td>${row.date}</td>
+    <td${estStyle}>${row.extHi}°</td>
+    <td${estStyle}>${row.extLo}°</td>
+    <td style="color:var(--blue);">${row.intTemp}°</td>
+    <td style="color:var(--blue);">${row.intRH}%</td>
+    <td style="color:var(--orange);">${row.extTemp}°</td>
+    <td style="color:var(--orange);">${row.extRH}%</td>
+    <td style="color:var(--teal);">${row.intDP}°</td>
+    <td style="color:var(--brick);">${row.extDP}°</td>
+    <td>${row.source}</td>
+  `;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
